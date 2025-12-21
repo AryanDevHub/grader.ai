@@ -7,8 +7,16 @@ import time
 import platform
 from PIL import Image
 from pdf2image import convert_from_path
-from dotenv import load_dotenv
 import google.generativeai as genai
+
+# Safe Load for Dotenv (Fixes the ModuleNotFoundError on Railway)
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    # If the module is missing, we assume we are on Railway 
+    # where environment variables are already set in the dashboard.
+    pass
 
 # --- PDF Generation Imports ---
 from reportlab.lib.pagesizes import letter
@@ -17,13 +25,10 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
 
-# Load environment variables
-load_dotenv()
-
 # --- Configuration ---
 API_KEY = os.getenv('GEMINI_API_KEY')
 if not API_KEY:
-    print("❌ ERROR: GEMINI_API_KEY is missing from .env file!")
+    print("❌ ERROR: GEMINI_API_KEY is missing from environment variables!")
 
 if API_KEY:
     genai.configure(api_key=API_KEY)
@@ -262,7 +267,6 @@ def main_evaluation_pipeline(answer_script_path, question_paper_path):
 
         # 4. Generate Final Result
         create_directory_if_not_exists("evaluated_pdfs")
-        # Note: api.py will look for a file ending in .pdf in this folder
         out_path = os.path.join("evaluated_pdfs", f"evaluated_result_{run_id}.pdf")
         generate_evaluated_pdf(evaluated_data, info, out_path)
         
